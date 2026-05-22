@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nano Image Captioning - AI-Powered Image Description</title>
+    <meta name="description" content="Generate captions for images using lightweight AI - optimized for low-resource servers">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Main container for our app -->
+    <div class="container">
+        <!-- Header section -->
+        <header>
+            <h1>🖼️ Nano Image Captioning</h1>
+            <p class="subtitle">AI-powered image description · Optimized for 1 CPU + 1GB RAM</p>
+            <div class="badge-container">
+                <span class="badge">10.1M Parameters</span>
+                <span class="badge">CPU Only</span>
+                <span class="badge">~300MB RAM</span>
+            </div>
+        </header>
+
+        <!-- Main content area -->
+        <main>
+            <!-- Input form -->
+            <div class="input-section">
+                <label for="imageUrl">📸 Image URL:</label>
+                <input 
+                    type="url" 
+                    id="imageUrl" 
+                    placeholder="https://images.unsplash.com/photo-1518791841217-8f162f1e1131"
+                    value=""
+                    required
+                >
+                <button id="generateBtn" onclick="generateCaption()">
+                    ✨ Generate Caption
+                </button>
+            </div>
+
+            <!-- Info box -->
+            <div class="info-box">
+                <p>💡 <strong>How it works:</strong> Paste an image URL, and our lightweight AI model (only 10.1M parameters!) will describe what it sees. Perfect for low-resource environments!</p>
+            </div>
+
+            <!-- Loading indicator -->
+            <div id="loading" class="loading hidden">
+                <div class="spinner"></div>
+                <p>🤖 AI is analyzing your image...</p>
+                <p class="loading-subtext">This usually takes 2-5 seconds</p>
+            </div>
+
+            <!-- Error message area -->
+            <div id="error" class="error hidden">
+                <span class="error-icon">⚠️</span>
+                <span id="errorText"></span>
+            </div>
+
+            <!-- Results section -->
+            <div id="results" class="results hidden">
+                <h2>✅ Caption Generated!</h2>
+                
+                <!-- Display the image -->
+                <div class="image-container">
+                    <img id="resultImage" src="" alt="Analyzed image">
+                </div>
+
+                <!-- Display the caption -->
+                <div class="caption-container">
+                    <h3>📝 AI Caption:</h3>
+                    <p id="captionText" class="caption-text"></p>
+                </div>
+
+                <!-- Try another button -->
+                <button class="secondary-btn" onclick="resetForm()">
+                    🔄 Try Another Image
+                </button>
+            </div>
+        </main>
+
+        <!-- Footer with example URLs -->
+        <footer>
+            <h3>🎯 Try These Example Images:</h3>
+            <div class="examples">
+                <button class="example-btn" onclick="useExample('https://images.unsplash.com/photo-1518791841217-8f162f1e1131')" title="Cute cat">
+                    🐱 Cat
+                </button>
+                <button class="example-btn" onclick="useExample('https://images.unsplash.com/photo-1506748686214-e9df14d4d9d0')" title="Scenic mountain">
+                    🏔️ Mountain
+                </button>
+                <button class="example-btn" onclick="useExample('https://images.unsplash.com/photo-1472214103451-9374bd1c798e')" title="Person in nature">
+                    👤 Person
+                </button>
+                <button class="example-btn" onclick="useExample('https://images.unsplash.com/photo-1469474968028-56623f02e42e')" title="Beautiful landscape">
+                    🌅 Landscape
+                </button>
+                <button class="example-btn" onclick="useExample('https://images.unsplash.com/photo-1511919884226-fd3cad34687c')" title="City street">
+                    🏙️ City
+                </button>
+            </div>
+
+            <!-- Educational info -->
+            <div class="footer-info">
+                <p><strong>🎓 Educational Project</strong></p>
+                <p>This app uses a tiny AI model (10.1M parameters) optimized for servers with limited resources. Perfect for learning Python, Flask, and AI!</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- JavaScript code -->
+    <script>
+        // Global variable to track request time
+        let startTime = 0;
+
+        // This function is called when the user clicks "Generate Caption"
+        async function generateCaption() {
+            // Start timing
+            startTime = Date.now();
+
+            // Get the URL from the input field
+            const imageUrl = document.getElementById('imageUrl').value.trim();
+            
+            // Check if user entered a URL
+            if (!imageUrl) {
+                showError('Please enter an image URL');
+                return;
+            }
+
+            // Basic URL validation
+            try {
+                new URL(imageUrl);
+            } catch (e) {
+                showError('Please enter a valid URL (starting with http:// or https://)');
+                return;
+            }
+
+            // Hide previous results and errors
+            hideElement('results');
+            hideElement('error');
+            
+            // Show loading indicator
+            showElement('loading');
+            
+            // Disable the button while processing
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Processing...';
+
+            try {
+                // Send request to our Flask server
+                const response = await fetch('/caption', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: imageUrl })
+                });
+
+                // Get the response data
+                const data = await response.json();
+
+                // Calculate processing time
+                const processingTime = ((Date.now() - startTime) / 1000).toFixed(1);
+
+                // Check if request was successful
+                if (data.success) {
+                    // Show the results
+                    displayResults(data.image_url, data.caption, processingTime);
+                } else {
+                    // Show error message
+                    showError(data.error || 'An error occurred');
+                }
+            } catch (error) {
+                // If something goes wrong, show an error
+                showError('Failed to connect to server. Please make sure the server is running and try again.');
+                console.error('Error:', error);
+            } finally {
+                // Hide loading and re-enable button
+                hideElement('loading');
+                btn.disabled = false;
+                btn.textContent = '✨ Generate Caption';
+            }
+        }
+
+        // Function to display the results
+        function displayResults(imageUrl, caption, processingTime) {
+            // Set the image source
+            const imgElement = document.getElementById('resultImage');
+            imgElement.src = imageUrl;
+            imgElement.onerror = function() {
+                showError('Image loaded but could not be displayed. The caption was still generated!');
+            };
+            
+            // Set the caption text with processing time
+            const captionElement = document.getElementById('captionText');
+            captionElement.textContent = caption;
+            
+            // Add processing time info
+            const timeInfo = document.createElement('div');
+            timeInfo.className = 'time-info';
+            timeInfo.innerHTML = `⏱️ Processed in ${processingTime} seconds`;
+            captionElement.appendChild(timeInfo);
+            
+            // Show the results section with animation
+            showElement('results');
+            
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'nearest' 
+            });
+        }
+
+        // Function to show error messages
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            document.getElementById('errorText').textContent = message;
+            showElement('error');
+            
+            // Scroll to error
+            errorDiv.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'nearest' 
+            });
+        }
+
+        // Helper function to show an element
+        function showElement(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        // Helper function to hide an element
+        function hideElement(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Function to use example image URLs
+        function useExample(url) {
+            document.getElementById('imageUrl').value = url;
+            // Scroll to input
+            document.getElementById('imageUrl').scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center' 
+            });
+            // Focus input
+            document.getElementById('imageUrl').focus();
+        }
+
+        // Function to reset the form
+        function resetForm() {
+            document.getElementById('imageUrl').value = '';
+            hideElement('results');
+            hideElement('error');
+            document.getElementById('imageUrl').focus();
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Allow pressing Enter to submit
+        document.getElementById('imageUrl').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                generateCaption();
+            }
+        });
+
+        // Add focus to input on page load
+        window.addEventListener('load', function() {
+            document.getElementById('imageUrl').focus();
+        });
+    </script>
+</body>
+</html>

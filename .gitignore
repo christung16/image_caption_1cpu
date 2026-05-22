@@ -1,0 +1,15 @@
+.ruff_cache
+.venv
+SmolVLM-256M-instruct
+app_SmolVLM-256M-Instruct.py
+nano-image-captioning
+DEPLOYMENT.md
+download*.py
+fix_ssl.sh
+INSTALLATION_HELP.md
+LOCAL_MODEL_SETUP.md
+PROJECT_SUMMARY.md
+QUICK_START.md
+SETUP_SUMMARY.md
+SSL_FIX_GUIDE.md
+start.sh

@@ -1,0 +1,24 @@
+# Image Captioning Application - Nano Edition
+# Optimized for low-resource servers (1 CPU, 1GB RAM)
+# 
+# Installation:
+#   pip install -r requirements.txt
+#
+# Total download size: ~500MB (including dependencies)
+# Runtime memory usage: ~200-300MB
+
+# Web Framework
+flask>=3.0.0              # Lightweight web framework
+
+# Image Processing
+Pillow>=10.0.0            # Python Imaging Library (PIL)
+
+# HTTP Requests
+requests>=2.31.0          # For downloading images from URLs
+
+# AI/ML Libraries
+torch>=2.0.0              # PyTorch - deep learning framework (CPU-only version)
+transformers>=4.30.0      # Hugging Face Transformers library
+
+# Optional but recommended
+# certifi>=2023.7.22        # SSL certificates (helps with HTTPS downloads)
